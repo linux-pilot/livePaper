@@ -114,7 +114,8 @@ on every display. You'll also see that frame in Mission Control and after you qu
 
 1. Bump `version` in `Cargo.toml` (the app reads its version from there).
 2. Run `./bundle.sh --dmg`.
-3. Publish a release whose tag is the version and whose asset is the DMG:
+3. Publish a release tagged `v<version>` with the DMG attached under the name `bundle.sh` gives it
+   (`LivePaper-<version>.dmg`). The updater looks for exactly that tag and file name:
 
 ```sh
 gh release create v1.0.1 dist/LivePaper-1.0.1.dmg --title "LivePaper 1.0.1" --notes "…"

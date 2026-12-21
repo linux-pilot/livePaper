@@ -1,5 +1,8 @@
-//! Updates from GitHub releases: read the latest release, and if it is newer,
-//! download its DMG and swap the app in place. Uses the system's `curl` and
+//! Updates from GitHub releases: find the latest release, and if it is newer,
+//! download its DMG and swap the app in place. The version comes from where
+//! github.com/<repo>/releases/latest redirects to, not from the GitHub API,
+//! which allows only 60 anonymous requests an hour per IP address.
+//! Releases must be tagged vX.Y.Z and carry LivePaper-X.Y.Z.dmg. Uses the system's `curl` and
 //! `hdiutil` so the app carries no HTTP or TLS code of its own.
 //! Everything here blocks, so call it off the main thread.
 
@@ -30,24 +33,6 @@ fn parse_version(v: &str) -> (u64, u64, u64) {
     (parts.next().unwrap_or(0), parts.next().unwrap_or(0), parts.next().unwrap_or(0))
 }
 
-/// Every string value of `"key": "…"` in a JSON document. Enough for the two
-/// plain fields we need from GitHub without a JSON library.
-fn json_strings(json: &str, key: &str) -> Vec<String> {
-    let needle = format!("\"{key}\"");
-    let mut found = Vec::new();
-    let mut rest = json;
-    while let Some(at) = rest.find(&needle) {
-        rest = &rest[at + needle.len()..];
-        let after = rest.trim_start();
-        let Some(after) = after.strip_prefix(':') else { continue };
-        let Some(value) = after.trim_start().strip_prefix('"') else { continue };
-        if let Some(end) = value.find('"') {
-            found.push(value[..end].to_string());
-        }
-    }
-    found
-}
-
 fn curl(args: &[&str]) -> Result<Vec<u8>, String> {
     let out = Command::new("/usr/bin/curl")
         .args(["-fsSL", "--max-time", "300", "-H", "User-Agent: LivePaper"])
@@ -61,16 +46,19 @@ fn curl(args: &[&str]) -> Result<Vec<u8>, String> {
 }
 
 pub fn latest() -> Result<Release, String> {
-    let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
-    let body = curl(&["--max-time", "20", "-H", "Accept: application/vnd.github+json", &url])
+    // Follow the redirect and print only the final URL: .../releases/tag/v1.2.3
+    let page = format!("https://github.com/{REPO}/releases/latest");
+    let final_url = curl(&["--max-time", "20", "-o", "/dev/null", "-w", "%{url_effective}", &page])
         .map_err(|_| "Couldn't reach GitHub. Check your internet connection.".to_string())?;
-    let body = String::from_utf8_lossy(&body);
-    let version = json_strings(&body, "tag_name").into_iter().next().ok_or("No release found.")?;
-    let dmg_url = json_strings(&body, "browser_download_url")
-        .into_iter()
-        .find(|u| u.ends_with(".dmg"))
-        .ok_or("The latest release has no DMG attached.")?;
-    Ok(Release { version, dmg_url })
+    let final_url = String::from_utf8_lossy(&final_url);
+    let tag = final_url
+        .rsplit_once("/releases/tag/")
+        .map(|(_, tag)| tag.trim().to_string())
+        .filter(|tag| !tag.is_empty())
+        .ok_or("No release found.")?;
+    let version = tag.trim_start_matches('v');
+    let dmg_url = format!("https://github.com/{REPO}/releases/download/{tag}/LivePaper-{version}.dmg");
+    Ok(Release { version: tag.clone(), dmg_url })
 }
 
 fn run(program: &str, args: &[&str]) -> Result<String, String> {
@@ -149,14 +137,5 @@ mod tests {
         assert!(parse_version("v1.10.0") > parse_version("1.9.9"));
         assert!(parse_version("v1.0.1") > parse_version("1.0.0"));
         assert_eq!(parse_version("v1.0.0"), parse_version("1.0"));
-    }
-
-    #[test]
-    fn reads_release_fields() {
-        let json = r#"{"tag_name": "v1.2.0", "assets": [
-            {"browser_download_url": "https://x/notes.txt"},
-            {"browser_download_url":"https://x/LivePaper-1.2.0.dmg"}]}"#;
-        assert_eq!(json_strings(json, "tag_name"), ["v1.2.0"]);
-        assert_eq!(json_strings(json, "browser_download_url")[1], "https://x/LivePaper-1.2.0.dmg");
     }
 }
