@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#262626"/>
+      <stop offset="1" stop-color="#050505"/>
+    </linearGradient>
+  </defs>
+  <!-- macOS icon grid: 824pt rounded square centred on a 1024 canvas -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="3"/>
+  <!-- back sheet: the wallpaper behind -->
+  <rect x="318" y="282" width="440" height="300" rx="44" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="30"/>
+  <!-- front sheet: the live wallpaper -->
+  <rect x="266" y="362" width="492" height="336" rx="50" fill="#0b0b0b" stroke="#ffffff" stroke-width="34"/>
+  <!-- play mark -->
+  <path d="M470 454 L470 606 Q470 626 488 616 L602 548 Q618 538 602 528 L488 460 Q470 450 470 454 Z" fill="#ffffff"/>
+</svg>
