@@ -496,8 +496,10 @@ impl Delegate {
         });
     }
 
-    /// Ask GitHub for the latest release. `interactive` reports "up to date"
-    /// and errors; otherwise only a newer version is mentioned.
+    /// Ask GitHub for the latest release. `interactive` (the menu item) reports
+    /// "up to date" and errors and offers to install. The silent check at launch
+    /// only renames the menu item: a background app's alert would open behind
+    /// whatever you are using and block LivePaper until answered.
     fn check_for_updates(&self, interactive: bool, install_without_asking: bool) {
         if self.ivars().updating.replace(true) {
             return;
@@ -513,8 +515,11 @@ impl Delegate {
                         &format!("LivePaper {} is the latest version.", updater::CURRENT),
                     ),
                     Ok(release) if release.is_newer() => {
-                        if install_without_asking || d.ask_to_install(&release) {
+                        if install_without_asking || (interactive && d.ask_to_install(&release)) {
                             d.install_update(release);
+                        } else if let Some(item) = d.ivars().update_item.get() {
+                            let version = release.version.trim_start_matches('v');
+                            item.setTitle(&NSString::from_str(&format!("Update to {version}…")));
                         }
                     }
                     _ => {}
