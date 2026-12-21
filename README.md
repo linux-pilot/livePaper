@@ -148,3 +148,7 @@ Test the frame grab without changing your wallpaper:
 ```sh
 LIVEPAPER_TEST_VIDEO=/path/to/clip.mp4 cargo test -- --nocapture
 ```
+
+## License
+
+[MIT](LICENSE)

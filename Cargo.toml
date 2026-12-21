@@ -2,6 +2,7 @@
 name = "livepaper"
 version = "1.0.0"
 edition = "2024"
+license = "MIT"
 
 [dependencies]
 block2 = "0.6.2"
